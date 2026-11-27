@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TaskFlow – To-Do List
 
-## Getting Started
+A modern, responsive to-do list built with **Next.js (App Router)**, **TypeScript** and **React**. Tasks are stored in the browser's **Local Storage**, so there's no backend or database.
 
-First, run the development server:
+## Features
+
+- Add tasks with the button or the **Enter** key. Empty and whitespace-only tasks are rejected. Each task gets a unique ID and a creation timestamp.
+- Mark tasks completed or pending with a checkbox. Completed tasks are shown with a strikethrough.
+- Delete a task after confirming in an accessible dialog. Cancel, Esc and clicking the backdrop all keep the task.
+- Local Storage persistence: every change saves automatically and is restored on refresh or reopen. Changes sync across open tabs.
+- Stats cards (Total / Pending / Completed) and a progress bar.
+- Filters: All / Active / Completed, with counts.
+- **Clear Completed**, with confirmation.
+- A friendly message for each empty state.
+- The current date, a greeting and each task's creation and completion time.
+- Responsive layout for desktop, tablet and mobile, with reduced-motion support.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+app/
+  layout.tsx        Root layout, font, metadata
+  page.tsx          Renders <TodoApp />
+  globals.css       Design tokens + all styles
+components/
+  TodoApp.tsx       Main client component (state, filters, confirm flow)
+  Header.tsx        App name, current date, welcome message
+  StatsCards.tsx    Total / Pending / Completed + progress bar
+  TaskInput.tsx     Add-task form with validation
+  FilterTabs.tsx    All / Active / Completed + Clear Completed
+  TaskList.tsx      List, loading skeleton, empty state
+  TaskItem.tsx      Checkbox, title, timestamps, delete button
+  EmptyState.tsx    Friendly empty messages
+  ConfirmDialog.tsx Native <dialog> confirmation modal
+  Footer.tsx        Motivational message
+  Icons.tsx         Inline SVG icons (no icon dependency)
+lib/
+  types.ts          Task interfaces
+  taskStore.ts      Local Storage-backed store + actions
+  useTasks.ts       useSyncExternalStore hooks
+  format.ts         Date/time formatting helpers
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How hydration errors are avoided
 
-## Learn More
+Local Storage only exists in the browser. The store is read with `useSyncExternalStore`:
 
-To learn more about Next.js, take a look at the following resources:
+- On the server, and during hydration, the snapshot is "not loaded yet", so the server and the first client render produce the same HTML: skeleton placeholders.
+- React then re-renders straight away with the saved tasks.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The date and greeting use the same pattern, because they depend on the user's clock and locale.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Error handling
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Saved data that is damaged or unreadable is detected. The unreadable data is backed up to `todo-app:tasks:corrupt-backup`, and a dismissible message is shown.
+- The app shows a message if Local Storage is unavailable (e.g. blocked) or full.
